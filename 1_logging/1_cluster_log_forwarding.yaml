@@ -1,0 +1,52 @@
+apiVersion: observability.openshift.io/v1
+kind: ClusterLogForwarder
+metadata:
+  name: collector
+  namespace: openshift-logging
+spec:
+  collector:
+    tolerations:
+    - operator: Exists
+  serviceAccount:
+    name: collector
+  filters:
+  - kubeAPIAudit:
+      omitStages:
+        - RequestReceived
+      rules:
+        - level: Metadata
+    name: filter-audit-metadata
+    type: kubeAPIAudit
+  outputs:
+  - name: rsyslog-ocp
+    type: syslog
+    syslog:
+      rfc: RFC5424
+      url: tcp://192.168.0.117:514
+  - name: lokistack
+    type: lokiStack
+    lokiStack:
+      authentication:
+        token:
+          from: serviceAccount
+      target:
+        name: logging-loki
+        namespace: openshift-logging
+    tls:
+      ca:
+        key: service-ca.crt
+        configMapName: openshift-service-ca.crt
+  pipelines:
+  - name: system-logs-to-loki
+    filterRefs:
+    - filter-audit-metadata
+    inputRefs:
+    - audit
+    - infrastructure
+    outputRefs:
+    - lokistack
+  - name: apps-to-external-syslog
+    inputRefs:
+    - application
+    outputRefs:
+    - rsyslog-ocp
