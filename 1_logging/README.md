@@ -136,10 +136,6 @@ Security Group.
 
 > **Important:**
 > - Use the public IP address for temporary connectivity validation only.
-> - Do not transmit sensitive logs over unencrypted public TCP connections.
+> - This test validates TCP connectivity without an active Syslog server.
 > - Restore the private IP address immediately after validation.
-> - Restoring the private IP stops forwarding to the public IP but may
->   cause connection retries if the private destination is unreachable.
-> - To completely disable external Syslog forwarding, remove the
->   corresponding Syslog pipeline and output from the
->   ClusterLogForwarder configuration.
+> - Remove the temporary TCP 514 inbound rule from the Bastion Security Group.
