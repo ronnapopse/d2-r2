@@ -110,24 +110,35 @@ OpenShift cluster reaches the bastion host.
 
 Press `Ctrl+C` to stop the packet capture.
 
-## 6. Restore the Original Configuration
+## 6. Disable External Syslog Forwarding
 
-After completing the tcpdump validation, change the external
-Syslog destination back to the bastion host's private IPv4 address.
+After completing the tcpdump validation, disable external Syslog
+forwarding and retain only LokiStack as the log destination.
 
-```yaml
-  outputs:
-  - name: rsyslog-ocp
-    type: syslog
-    syslog:
-      rfc: RFC5424
-      url: tcp://<BASTION_PRIVATE_IP>:514
+Apply the ClusterLogForwarder configuration without Syslog:
+
+```bash
+oc apply -f 2_cluster_log_forwarding_without_syslog.yaml
 ```
 
-Replace `<BASTION_PRIVATE_IP>` with the actual private IPv4 address
-of the bastion host (e.g., `192.168.0.117`).
+This configuration removes the external Syslog output and pipeline
+while retaining the forwarding of application, infrastructure,
+and audit logs to LokiStack.
 
-Apply the updated ClusterLogForwarder configuration.
+Verify the ClusterLogForwarder and Collector status:
+
+```bash
+oc get clf -n openshift-logging
+oc get pods -n openshift-logging -o wide | grep collector
+oc rollout status ds/collector -n openshift-logging
+```
+
+Verify that only the LokiStack output remains:
+
+```bash
+oc get clf collector -n openshift-logging \
+  -o jsonpath='{.spec.outputs}' | jq
+```
 
 Remove the temporary inbound TCP 514 rule from the Bastion
 Security Group.
@@ -135,7 +146,11 @@ Security Group.
 **AWS Console > EC2 > Instances > bastion > Security > Security Groups > Edit inbound rules**
 
 > **Important:**
-> - Use the public IP address for temporary connectivity validation only.
-> - This test validates TCP connectivity without an active Syslog server.
-> - Restore the private IP address immediately after validation.
+> - Use the public IP address for temporary TCP connectivity validation only.
+> - Do not transmit sensitive logs over unencrypted public TCP connections.
+> - Disable external Syslog forwarding immediately after validation.
 > - Remove the temporary TCP 514 inbound rule from the Bastion Security Group.
+> - Disabling the unavailable Syslog destination prevents unnecessary
+>   connection retries and potential Collector backpressure.
+> - Verify that application, infrastructure, and audit logs continue
+>   to be forwarded to LokiStack.

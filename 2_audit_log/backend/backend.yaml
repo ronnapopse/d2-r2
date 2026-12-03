@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-backend
+  namespace: backend
+  labels:
+    app: nginx-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx-backend
+  template:
+    metadata:
+      labels:
+        app: nginx-backend
+    spec:
+      containers:
+      - name: nginx
+        image: registry.access.redhat.com/ubi9/nginx-124:latest
+        command:
+        - nginx
+        - -g
+        - "daemon off;"
+        ports:
+        - containerPort: 8080

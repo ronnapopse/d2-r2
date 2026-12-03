@@ -1,0 +1,43 @@
+apiVersion: observability.openshift.io/v1
+kind: ClusterLogForwarder
+metadata:
+  name: collector
+  namespace: openshift-logging
+spec:
+  collector:
+    tolerations:
+    - operator: Exists
+  serviceAccount:
+    name: collector
+  filters:
+  - kubeAPIAudit:
+      omitStages:
+        - RequestReceived
+      rules:
+        - level: Metadata
+    name: filter-audit-metadata
+    type: kubeAPIAudit
+  outputs:
+  - name: lokistack
+    type: lokiStack
+    lokiStack:
+      authentication:
+        token:
+          from: serviceAccount
+      target:
+        name: logging-loki
+        namespace: openshift-logging
+    tls:
+      ca:
+        key: service-ca.crt
+        configMapName: openshift-service-ca.crt
+  pipelines:
+  - name: all-logs-to-loki
+    filterRefs:
+    - filter-audit-metadata
+    inputRefs:
+    - infrastructure
+    - application
+    - audit
+    outputRefs:
+    - lokistack
