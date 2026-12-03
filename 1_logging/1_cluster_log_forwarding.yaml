@@ -37,16 +37,22 @@ spec:
         key: service-ca.crt
         configMapName: openshift-service-ca.crt
   pipelines:
-  - name: system-logs-to-loki
+  - name: all-logs-to-loki
     filterRefs:
     - filter-audit-metadata
     inputRefs:
-    - audit
     - infrastructure
+    - application
+    - audit
     outputRefs:
     - lokistack
-  - name: apps-to-external-syslog
+  - name: all-logs-to-external-syslog
+    filterRefs:
+    - filter-audit-metadata
     inputRefs:
+    - infrastructure
     - application
+    - audit
     outputRefs:
     - rsyslog-ocp
+    
