@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-resource-quota
+  namespace: test-application
+  labels:
+    app: demo-resource-quota
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: demo-resource-quota
+  template:
+    metadata:
+      labels:
+        app: demo-resource-quota
+    spec:
+      containers:
+      - name: ubi-quota
+        image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+        command: ["/bin/sh", "-c", "sleep infinity"]
+        resources:
+          limits:
+            cpu: 250m
+            memory: 256Mi
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        securityContext:
+          seccompProfile:
+            type: RuntimeDefault
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
